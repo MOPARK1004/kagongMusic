@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>포모도로 디지털 타이머</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: #111827;
+      color: #ffffff;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px;
+    }
+
+    .container {
+      width: min(960px, 100%);
+      height: min(96dvh, 760px);
+      background: #1f2937;
+      border-radius: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      padding: 14px 16px;
+      display: grid;
+      grid-template-rows:
+        auto
+        auto
+        auto
+        auto
+        auto
+        1fr
+        auto;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .title {
+      text-align: center;
+      font-size: clamp(20px, 2.6vw, 30px);
+      font-weight: bold;
+      margin: 0;
+    }
+
+    .setting-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .setting-item {
+      background: #111827;
+      padding: 10px 12px;
+      border-radius: 14px;
+    }
+
+    .setting-item label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #d1d5db;
+    }
+
+    .setting-item select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      font-size: 15px;
+      background: #374151;
+      color: white;
+      outline: none;
+    }
+
+    .apply {
+      height: 100%;
+      min-height: 58px;
+      border: none;
+      border-radius: 14px;
+      padding: 0 18px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      background: #3b82f6;
+      color: white;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .apply:hover,
+    button:hover {
+      transform: translateY(-2px);
+      opacity: 0.95;
+    }
+
+    .summary {
+      text-align: center;
+      font-size: clamp(13px, 1.6vw, 16px);
+      color: #cbd5e1;
+      line-height: 1.5;
+      background: #111827;
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .status-wrap {
+      text-align: center;
+    }
+
+    .status {
+      font-size: clamp(20px, 2.4vw, 28px);
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .focus {
+      color: #86efac;
+    }
+
+    .break {
+      color: #fcd34d;
+    }
+
+    .done {
+      color: #fca5a5;
+    }
+
+    .session-info {
+      font-size: clamp(14px, 1.8vw, 18px);
+      color: #d1d5db;
+    }
+
+    .timer-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .timer-card {
+      background: #111827;
+      border-radius: 18px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      min-height: 0;
+    }
+
+    .timer-label {
+      font-size: clamp(13px, 1.4vw, 15px);
+      color: #9ca3af;
+      margin-bottom: 8px;
+    }
+
+    .time {
+      font-size: clamp(40px, 7vw, 82px);
+      font-weight: bold;
+      letter-spacing: 2px;
+      line-height: 1.05;
+      word-break: break-word;
+    }
+
+    .total-time {
+      font-size: clamp(28px, 4vw, 52px);
+      font-weight: bold;
+      color: #93c5fd;
+      line-height: 1.1;
+      word-break: break-word;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      background: #111827;
+      border-radius: 999px;
+      height: 16px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #3b82f6);
+      transition: width 0.3s ease;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 10px;
+      font-size: clamp(14px, 1.8vw, 18px);
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .start {
+      background: #22c55e;
+      color: white;
+    }
+
+    .pause {
+      background: #f59e0b;
+      color: white;
+    }
+
+    .reset {
+      background: #ef4444;
+      color: white;
+    }
+
+    .mini-note {
+      text-align: center;
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: -2px;
+    }
+
+    @media (max-width: 820px) {
+      .container {
+        height: min(97dvh, 820px);
+      }
+
+      .setting-box {
+        grid-template-columns: 1fr;
+      }
+
+      .apply {
+        min-height: 48px;
+      }
+
+      .timer-area {
+        grid-template-columns: 1fr;
+      }
+
+      .buttons {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 10px;
+        gap: 8px;
+      }
+
+      .buttons {
+        grid-template-columns: 1fr;
+      }
+
+      .progress-wrap {
+        height: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">포모도로 디지털 타이머</div>
+
+    <div class="setting-box">
+      <div class="setting-item">
+        <label for="studyHours">공부시간 선택</label>
+        <select id="studyHours">
+          <option value="1">1시간</option>
+          <option value="2">2시간</option>
+          <option value="3" selected>3시간</option>
+          <option value="4">4시간</option>
+          <option value="5">5시간</option>
+          <option value="6">6시간</option>
+          <option value="7">7시간</option>
+          <option value="8">8시간</option>
+          <option value="9">9시간</option>
+          <option value="10">10시간</option>
+          <option value="11">11시간</option>
+          <option value="12">12시간</option>
+        </select>
+      </div>
+
+      <div class="setting-item">
+        <label for="pomodoroType">포모도로 종류 선택</label>
+        <select id="pomodoroType">
+          <option value="25-5" selected>25분 공부 + 5분 휴식</option>
+          <option value="50-10">50분 공부 + 10분 휴식</option>
+        </select>
+      </div>
+
+      <button class="apply" onclick="applySettings()">설정 적용</button>
+    </div>
+
+    <div id="summary" class="summary"></div>
+
+    <div class="status-wrap">
+      <div id="status" class="status focus">집중 시간</div>
+      <div id="sessionInfo" class="session-info">1 / 6 세트</div>
+    </div>
+
+    <div class="timer-area">
+      <div class="timer-card">
+        <div class="timer-label">현재 세션 남은 시간</div>
+        <div id="sessionTimer" class="time">25:00</div>
+      </div>
+
+      <div class="timer-card">
+        <div class="timer-label">전체 남은 시간</div>
+        <div id="totalTimer" class="total-time">03:00:00</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div id="progressBar" class="progress-bar"></div>
+    </div>
+
+    <div class="buttons">
+      <button class="start" onclick="startTimer()">시작</button>
+      <button class="pause" onclick="pauseTimer()">일시정지</button>
+      <button class="reset" onclick="resetTimer()">초기화</button>
+    </div>
+
+    <div class="mini-note">설정 변경 후에는 꼭 "설정 적용"을 눌러줘.</div>
+  </div>
+
+  <script>
+    let studyHours = 3;
+    let focusMinutes = 25;
+    let breakMinutes = 5;
+    let totalCycles = 6;
+
+    let currentCycle = 1;
+    let isFocusTime = true;
+    let sessionSeconds = focusMinutes * 60;
+    let totalSeconds = studyHours * 60 * 60;
+    let initialTotalSeconds = totalSeconds;
+
+    let timer = null;
+    let isRunning = false;
+
+    const studyHoursEl = document.getElementById("studyHours");
+    const pomodoroTypeEl = document.getElementById("pomodoroType");
+    const summaryEl = document.getElementById("summary");
+    const statusEl = document.getElementById("status");
+    const sessionInfoEl = document.getElementById("sessionInfo");
+    const sessionTimerEl = document.getElementById("sessionTimer");
+    const totalTimerEl = document.getElementById("totalTimer");
+    const progressBarEl = document.getElementById("progressBar");
+
+    function formatSessionTime(seconds) {
+      const min = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const sec = String(seconds % 60).padStart(2, "0");
+      return `${min}:${sec}`;
+    }
+
+    function formatTotalTime(seconds) {
+      const h = String(Math.floor(seconds / 3600)).padStart(2, "0");
+      const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
+      const s = String(seconds % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    function beep() {
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(700, audioContext.currentTime);
+      gainNode.gain.setValueAtTime(0.08, audioContext.currentTime);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + 0.25);
+    }
+
+    function calculateCycles() {
+      const totalMinutes = studyHours * 60;
+      const oneCycleMinutes = focusMinutes + breakMinutes;
+      totalCycles = totalMinutes / oneCycleMinutes;
+    }
+
+    function updateSummary() {
+      summaryEl.innerHTML = `
+        공부시간 <b>${studyHours}시간</b> · 
+        포모도로 <b>${focusMinutes}+${breakMinutes}</b> · 
+        총 <b>${totalCycles}세트</b>
+      `;
+    }
+
+    function updateProgress() {
+      const passed = initialTotalSeconds - totalSeconds;
+      const percent = (passed / initialTotalSeconds) * 100;
+      progressBarEl.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+    }
+
+    function updateDisplay() {
+      sessionTimerEl.textContent = formatSessionTime(sessionSeconds);
+      totalTimerEl.textContent = formatTotalTime(totalSeconds);
+      sessionInfoEl.textContent = `${currentCycle} / ${totalCycles} 세트`;
+
+      if (totalSeconds <= 0) {
+        statusEl.textContent = "완료!";
+        statusEl.className = "status done";
+      } else if (isFocusTime) {
+        statusEl.textContent = "집중 시간";
+        statusEl.className = "status focus";
+      } else {
+        statusEl.textContent = "쉬는 시간";
+        statusEl.className = "status break";
+      }
+
+      updateProgress();
+    }
+
+    function applySettings() {
+      pauseTimer();
+
+      studyHours = parseInt(studyHoursEl.value, 10);
+
+      const type = pomodoroTypeEl.value;
+      if (type === "25-5") {
+        focusMinutes = 25;
+        breakMinutes = 5;
+      } else if (type === "50-10") {
+        focusMinutes = 50;
+        breakMinutes = 10;
+      }
+
+      calculateCycles();
+
+      currentCycle = 1;
+      isFocusTime = true;
+      sessionSeconds = focusMinutes * 60;
+      totalSeconds = studyHours * 60 * 60;
+      initialTotalSeconds = totalSeconds;
+
+      updateSummary();
+      updateDisplay();
+    }
+
+    function nextSession() {
+      beep();
+
+      if (isFocusTime) {
+        isFocusTime = false;
+        sessionSeconds = breakMinutes * 60;
+      } else {
+        currentCycle++;
+
+        if (currentCycle > totalCycles) {
+          clearInterval(timer);
+          timer = null;
+          isRunning = false;
+          totalSeconds = 0;
+          sessionSeconds = 0;
+          updateDisplay();
+          alert("포모도로가 완료되었습니다!");
+          return;
+        }
+
+        isFocusTime = true;
+        sessionSeconds = focusMinutes * 60;
+      }
+
+      updateDisplay();
+    }
+
+    function tick() {
+      if (totalSeconds > 0) {
+        totalSeconds--;
+      }
+
+      if (sessionSeconds > 0) {
+        sessionSeconds--;
+      }
+
+      updateDisplay();
+
+      if (totalSeconds <= 0) {
+        clearInterval(timer);
+        timer = null;
+        isRunning = false;
+        beep();
+        updateDisplay();
+        alert("포모도로가 완료되었습니다!");
+        return;
+      }
+
+      if (sessionSeconds <= 0) {
+        nextSession();
+      }
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      isRunning = true;
+      timer = setInterval(tick, 1000);
+    }
+
+    function pauseTimer() {
+      clearInterval(timer);
+      timer = null;
+      isRunning = false;
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      currentCycle = 1;
+      isFocusTime = true;
+      sessionSeconds = focusMinutes * 60;
+      totalSeconds = studyHours * 60 * 60;
+      initialTotalSeconds = totalSeconds;
+      updateDisplay();
+    }
+
+    applySettings();
+  </script>
+</body>
+</html>
